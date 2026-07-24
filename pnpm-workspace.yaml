@@ -1,0 +1,5 @@
+packages:
+  - 'packages/*'
+  - 'apps/*'
+  # 排除某些目录
+  - '!**/test/**'
