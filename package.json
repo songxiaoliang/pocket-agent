@@ -1,12 +1,20 @@
 {
   "name": "pocket-agent",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@9.15.2",
+  "engines": {
+    "node": ">=22"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC"
+  "scripts": {
+    "dev:mobile": "pnpm --filter @pocket-agent/mobile start",
+    "dev:server": "pnpm --filter @pocket-agent/server dev",
+    "prebuild:mobile": "pnpm --filter @pocket-agent/mobile prebuild",
+    "ios": "pnpm --filter @pocket-agent/mobile ios",
+    "android": "pnpm --filter @pocket-agent/mobile android",
+    "lint": "pnpm --filter @pocket-agent/mobile lint",
+    "test": "pnpm --filter @pocket-agent/server test",
+    "typecheck": "pnpm -r typecheck",
+    "check": "pnpm lint && pnpm typecheck && pnpm test"
+  }
 }
