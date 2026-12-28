@@ -1,22 +1,34 @@
-import {
-  isLiquidGlassSupported,
-  LiquidGlassView,
-  type LiquidGlassViewProps,
-} from '@callstack/liquid-glass';
 import type { PropsWithChildren } from 'react';
-import { StyleSheet } from 'react-native';
+import {
+  StyleSheet,
+  View,
+  type ColorValue,
+  type ViewProps,
+} from 'react-native';
 
-type GlassSurfaceProps = PropsWithChildren<LiquidGlassViewProps>;
+type GlassSurfaceProps = PropsWithChildren<
+  ViewProps & {
+    tintColor?: ColorValue;
+  }
+>;
 
-export function GlassSurface({ children, style, ...props }: GlassSurfaceProps) {
+export function GlassSurface({
+  children,
+  style,
+  tintColor,
+  ...props
+}: GlassSurfaceProps) {
   return (
-    <LiquidGlassView
-      colorScheme="dark"
-      effect="regular"
-      style={[styles.surface, !isLiquidGlassSupported && styles.fallback, style]}
+    <View
+      style={[
+        styles.surface,
+        styles.background,
+        tintColor ? { backgroundColor: tintColor } : null,
+        style,
+      ]}
       {...props}>
       {children}
-    </LiquidGlassView>
+    </View>
   );
 }
 
@@ -24,7 +36,7 @@ const styles = StyleSheet.create({
   surface: {
     overflow: 'hidden',
   },
-  fallback: {
+  background: {
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(255,255,255,0.12)',
     backgroundColor: 'rgba(35,37,43,0.96)',

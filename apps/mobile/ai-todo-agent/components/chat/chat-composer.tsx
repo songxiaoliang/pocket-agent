@@ -1,14 +1,26 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { forwardRef, useState } from 'react';
+import type { LayoutChangeEvent } from 'react-native';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GlassSurface } from '@/components/chat/glass-surface';
 import { useSendChatMessage } from '@/hooks/use-send-chat-message';
 import { useChatStore } from '@/stores/chat-store';
 
-export function ChatComposer() {
+type ChatComposerProps = {
+  onBeforeSend: () => void;
+  onComposerLayout: (event: LayoutChangeEvent) => void;
+  onMessageCommitted: () => void;
+};
+
+export const ChatComposer = forwardRef<View, ChatComposerProps>(function ChatComposer(
+  { onBeforeSend, onComposerLayout, onMessageCommitted },
+  ref
+) {
   const [value, setValue] = useState('');
+  const insets = useSafeAreaInsets();
   const isStreaming = useChatStore((state) => state.isStreaming);
   const { sendMessage, cancel } = useSendChatMessage();
   const canSend = value.trim().length > 0 && !isStreaming;
@@ -19,19 +31,21 @@ export function ChatComposer() {
     }
 
     const message = value;
+    onBeforeSend();
     setValue('');
     void sendMessage(message);
+    requestAnimationFrame(onMessageCommitted);
   };
 
   return (
-    <KeyboardStickyView style={styles.sticky}>
-      <View style={styles.composerOuter}>
-        <View style={styles.composer}>
-          <GlassSurface
-            accessible={false}
-            pointerEvents="none"
-            style={styles.glassBackground}
-          />
+    <KeyboardStickyView
+      offset={{ closed: 0, opened: insets.bottom }}
+      style={styles.sticky}>
+      <View
+        ref={ref}
+        onLayout={onComposerLayout}
+        style={[styles.composerOuter, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+        <GlassSurface style={styles.composer} tintColor="#23252BCC">
           <TextInput
             accessibilityLabel="输入消息"
             blurOnSubmit={false}
@@ -39,46 +53,54 @@ export function ChatComposer() {
             multiline
             onChangeText={setValue}
             onSubmitEditing={submit}
-            placeholder="给助手发送消息…"
+            placeholder="描述你的旅行计划…"
             placeholderTextColor="#777985"
             returnKeyType="send"
             style={styles.input}
             value={value}
           />
-          <Pressable
-            accessibilityLabel={isStreaming ? '停止回复' : '发送消息'}
-            accessibilityRole="button"
-            disabled={!isStreaming && !canSend}
-            hitSlop={8}
-            onPress={isStreaming ? cancel : submit}
-            style={({ pressed }) => [
-              styles.sendButton,
+          <GlassSurface
+            style={[
+              styles.sendSurface,
               !isStreaming && !canSend && styles.sendButtonDisabled,
-              pressed && styles.sendButtonPressed,
-            ]}>
-            <Ionicons
-              color="#FFFFFF"
-              name={isStreaming ? 'stop' : 'arrow-up'}
-              size={18}
-            />
-          </Pressable>
-        </View>
+            ]}
+            tintColor="#6E5FE5">
+            <Pressable
+              accessibilityLabel={isStreaming ? '停止回复' : '发送消息'}
+              accessibilityRole="button"
+              disabled={!isStreaming && !canSend}
+              hitSlop={8}
+              onPress={isStreaming ? cancel : submit}
+              style={({ pressed }) => [
+                styles.sendButton,
+                pressed && styles.sendButtonPressed,
+              ]}>
+              <Ionicons
+                color="#FFFFFF"
+                name={isStreaming ? 'stop' : 'arrow-up'}
+                size={18}
+              />
+            </Pressable>
+          </GlassSurface>
+        </GlassSurface>
       </View>
     </KeyboardStickyView>
   );
-}
+});
 
 const styles = StyleSheet.create({
   sticky: {
-    backgroundColor: '#111217',
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 20,
   },
   composerOuter: {
     paddingHorizontal: 14,
     paddingTop: 8,
-    paddingBottom: 10,
   },
   composer: {
-    position: 'relative',
     flexDirection: 'row',
     alignItems: 'flex-end',
     minHeight: 52,
@@ -87,10 +109,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 26,
     overflow: 'hidden',
-  },
-  glassBackground: {
-    ...StyleSheet.absoluteFillObject,
-    borderRadius: 26,
+    borderCurve: 'continuous',
   },
   input: {
     flex: 1,
@@ -102,13 +121,18 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 22,
   },
+  sendSurface: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    overflow: 'hidden',
+  },
   sendButton: {
     alignItems: 'center',
     justifyContent: 'center',
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#6E5FE5',
   },
   sendButtonDisabled: {
     opacity: 0.35,

@@ -1,14 +1,14 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-export default function TodosScreen() {
+export default function ItineraryScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.content}>
         <Text style={styles.eyebrow}>NEXT STEP</Text>
-        <Text style={styles.title}>待办</Text>
+        <Text style={styles.title}>行程</Text>
         <Text style={styles.description}>
-          聊天链路完成后，这里会接入待办的创建、编辑和完成流程。
+          后续这里会展示旅行路线、每日安排和已保存的行程。
         </Text>
       </View>
     </SafeAreaView>

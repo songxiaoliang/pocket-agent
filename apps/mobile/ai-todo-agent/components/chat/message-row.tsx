@@ -1,8 +1,15 @@
 import { EnrichedMarkdownText } from 'react-native-enriched-markdown';
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  Easing,
+  FadeIn,
+  SlideInDown,
+} from 'react-native-reanimated';
 
 import { ThinkingIndicator } from '@/components/chat/thinking-indicator';
+import { TripPlanCard } from '@/components/chat/trip-plan-card';
+import { getUIMessageText } from '@/lib/chat-message';
 import type { ChatMessage } from '@/stores/chat-store';
 
 type MessageRowProps = {
@@ -48,37 +55,57 @@ export const MessageRow = memo(function MessageRow({
   onOpenDetails,
 }: MessageRowProps) {
   const isUser = message.role === 'user';
+  const text = getUIMessageText(message);
+  const tripPlans = message.parts.flatMap((part) =>
+    part.type === 'data-trip-plan' ? [part.data] : []
+  );
 
   if (isUser) {
     return (
-      <View style={styles.userRow}>
+      <Animated.View
+        entering={SlideInDown.easing(Easing.out(Easing.exp)).duration(700)}
+        style={styles.userRow}>
         <View style={styles.userBubble}>
           <Text selectable style={styles.userText}>
-            {message.content}
+            {text}
           </Text>
         </View>
-      </View>
+      </Animated.View>
     );
   }
 
   return (
-    <Pressable
-      accessibilityHint="打开这条回复的详情"
-      accessibilityRole="button"
-      onPress={() => onOpenDetails(message)}
-      style={({ pressed }) => [styles.assistantRow, pressed && styles.pressed]}>
+    <View style={styles.assistantRow}>
       <View style={styles.assistantMark}>
         <Text style={styles.assistantMarkText}>P</Text>
       </View>
       <View style={styles.assistantContent}>
-        {message.status === 'thinking' ? <ThinkingIndicator /> : null}
-        {message.content ? (
-          <EnrichedMarkdownText
-            markdown={message.content}
-            markdownStyle={markdownStyle}
-            selectable
-          />
+        {message.status === 'thinking' ? (
+          <Animated.View entering={FadeIn.delay(450).duration(300)}>
+            <ThinkingIndicator />
+          </Animated.View>
         ) : null}
+        {text ? (
+          <Pressable
+            accessibilityHint="打开这条回复的详情"
+            accessibilityRole="button"
+            onPress={() => onOpenDetails(message)}
+            style={({ pressed }) => pressed && styles.pressed}>
+            <EnrichedMarkdownText
+              markdown={text}
+              md4cFlags={{ latexMath: false }}
+              markdownStyle={markdownStyle}
+              onLinkPress={({ url }) => {
+                void Linking.openURL(url);
+              }}
+              selectable
+              streamingAnimation={message.status === 'streaming'}
+            />
+          </Pressable>
+        ) : null}
+        {tripPlans.map((plan, index) => (
+          <TripPlanCard key={`${message.id}-plan-${index}`} plan={plan} />
+        ))}
         {message.status === 'error' ? (
           <View style={styles.errorBox}>
             <Text selectable style={styles.errorText}>
@@ -86,11 +113,12 @@ export const MessageRow = memo(function MessageRow({
             </Text>
           </View>
         ) : null}
-        {message.status === 'completed' && message.id !== 'welcome' ? (
+        {message.status === 'cancelled' ? <Text style={styles.hint}>已停止生成</Text> : null}
+        {message.status === 'completed' && message.id !== 'welcome' && text ? (
           <Text style={styles.hint}>点击查看详情</Text>
         ) : null}
       </View>
-    </Pressable>
+    </View>
   );
 });
 

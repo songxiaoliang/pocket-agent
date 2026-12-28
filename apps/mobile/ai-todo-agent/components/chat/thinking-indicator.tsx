@@ -1,61 +1,60 @@
-import { Canvas, Circle, LinearGradient, vec } from '@shopify/react-native-skia';
-import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
+import {
+  Canvas,
+  LinearGradient,
+  matchFont,
+  Text as SkiaText,
+  useClock,
+  vec,
+} from '@shopify/react-native-skia';
+import { useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useDerivedValue } from 'react-native-reanimated';
+
+const LABEL = 'Thinking';
+const FONT_SIZE = 14;
+const BAND_WIDTH = 32;
+const PERIOD_MS = 1_350;
+const CANVAS_WIDTH = 72;
 
 export function ThinkingIndicator() {
-  const opacity = useSharedValue(0.45);
-
-  useEffect(() => {
-    opacity.value = withRepeat(withTiming(1, { duration: 850 }), -1, true);
-  }, [opacity]);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
-  }));
+  const font = useMemo(
+    () =>
+      matchFont({
+        fontSize: FONT_SIZE,
+        fontWeight: '600',
+      }),
+    []
+  );
+  const travel = CANVAS_WIDTH + BAND_WIDTH * 2;
+  const clock = useClock();
+  const startX = useDerivedValue(
+    () => -BAND_WIDTH + ((clock.value % PERIOD_MS) / PERIOD_MS) * travel
+  );
+  const gradientStart = useDerivedValue(() => vec(startX.value, 0));
+  const gradientEnd = useDerivedValue(() => vec(startX.value + BAND_WIDTH, 0));
 
   return (
     <View accessibilityLabel="助手正在组织回复" style={styles.container}>
-      <Animated.View style={[styles.canvasWrap, animatedStyle]}>
-        <Canvas style={styles.canvas}>
-          {[7, 21, 35].map((cx) => (
-            <Circle key={cx} cx={cx} cy={7} r={5}>
-              <LinearGradient
-                start={vec(cx - 5, 2)}
-                end={vec(cx + 5, 12)}
-                colors={['#8B7CFF', '#61D6C7']}
-              />
-            </Circle>
-          ))}
-        </Canvas>
-      </Animated.View>
-      <Text style={styles.label}>正在思考</Text>
+      <Canvas style={styles.canvas}>
+        <SkiaText font={font} text={LABEL} x={0} y={FONT_SIZE}>
+          <LinearGradient
+            colors={['#696B75', '#F4F4F7', '#696B75']}
+            end={gradientEnd}
+            positions={[0, 0.5, 1]}
+            start={gradientStart}
+          />
+        </SkiaText>
+      </Canvas>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
     minHeight: 28,
   },
-  canvasWrap: {
-    width: 42,
-    height: 14,
-  },
   canvas: {
-    width: 42,
-    height: 14,
-  },
-  label: {
-    color: '#9C9EA8',
-    fontSize: 14,
+    width: CANVAS_WIDTH,
+    height: 20,
   },
 });

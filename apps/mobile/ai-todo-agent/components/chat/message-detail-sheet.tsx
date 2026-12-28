@@ -3,6 +3,7 @@ import { EnrichedMarkdownText } from 'react-native-enriched-markdown';
 import { forwardRef } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { getUIMessageText } from '@/lib/chat-message';
 import type { ChatMessage } from '@/stores/chat-store';
 
 type MessageDetailSheetProps = {
@@ -11,22 +12,27 @@ type MessageDetailSheetProps = {
 
 export const MessageDetailSheet = forwardRef<TrueSheet, MessageDetailSheetProps>(
   function MessageDetailSheet({ message }, ref) {
+    const text = message ? getUIMessageText(message) : '';
+
     return (
       <TrueSheet
         ref={ref}
         backgroundColor="#1B1C22"
         cornerRadius={28}
-        detents={['auto', 0.72]}
-        grabberOptions={{ color: '#646671' }}>
+        detents={['auto', 1]}
+        grabber
+        grabberOptions={{ color: '#646671' }}
+        maxContentHeight={620}>
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}>
           <Text style={styles.eyebrow}>消息详情</Text>
           <Text style={styles.title}>助手回复</Text>
           <View style={styles.divider} />
-          {message?.content ? (
+          {text ? (
             <EnrichedMarkdownText
-              markdown={message.content}
+              markdown={text}
+              md4cFlags={{ latexMath: false }}
               markdownStyle={{
                 paragraph: {
                   color: '#ECECF0',

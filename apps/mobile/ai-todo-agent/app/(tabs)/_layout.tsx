@@ -29,7 +29,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="explore"
         options={{
-          title: '待办',
+          title: '行程',
           tabBarIcon: ({ color }) => <IconSymbol size={25} name="checklist" color={color} />,
         }}
       />

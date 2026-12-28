@@ -6,4 +6,4 @@ const server = Bun.serve({
   fetch: app.fetch,
 });
 
-console.log(`AI Todo Agent Server: ${server.url}`);
+console.log(`AI Travel Agent Server: ${server.url}`);

@@ -1,23 +1,30 @@
 import type { TrueSheet } from '@lodev09/react-native-true-sheet';
-import { LegendList } from '@legendapp/list/react-native';
-import { useQuery } from '@tanstack/react-query';
+import {
+  KeyboardAwareLegendList,
+  useKeyboardChatComposerInset,
+  useKeyboardScrollToEnd,
+} from '@legendapp/list/keyboard';
+import type { LegendListRef } from '@legendapp/list/react-native';
 import { useCallback, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardGestureArea } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChatComposer } from '@/components/chat/chat-composer';
 import { MessageDetailSheet } from '@/components/chat/message-detail-sheet';
 import { MessageRow } from '@/components/chat/message-row';
-import { getServerHealth } from '@/lib/api';
 import { type ChatMessage, useChatStore } from '@/stores/chat-store';
 
 export function ChatScreen() {
   const messages = useChatStore((state) => state.messages);
-  const healthQuery = useQuery({
-    queryKey: ['server-health'],
-    queryFn: getServerHealth,
-    retry: 1,
-  });
+  const insets = useSafeAreaInsets();
+  const listRef = useRef<LegendListRef>(null);
+  const composerRef = useRef<View>(null);
+
+  const [anchorIndex, setAnchorIndex] = useState<number | undefined>();
+  const { contentInsetEndAdjustment, onComposerLayout } =
+    useKeyboardChatComposerInset(listRef, composerRef, 80);
+  const { freeze, scrollMessageToEnd } = useKeyboardScrollToEnd({ listRef });
 
   const sheetRef = useRef<TrueSheet>(null);
   const [selectedMessage, setSelectedMessage] = useState<ChatMessage | null>(null);
@@ -34,70 +41,105 @@ export function ChatScreen() {
     [openDetails]
   );
 
+  const prepareMessageAnchor = useCallback(() => {
+    setAnchorIndex(messages.length);
+  }, [messages.length]);
+
+  const scrollCommittedMessage = useCallback(() => {
+    if (process.env.EXPO_OS === 'ios') {
+      void scrollMessageToEnd({ animated: true, closeKeyboard: false });
+    }
+  }, [scrollMessageToEnd]);
+
+  const handleAnchorSizeChanged = useCallback((size: number) => {
+    if (size <= 0) {
+      setAnchorIndex(undefined);
+    }
+  }, []);
+
   return (
-    <SafeAreaView edges={['top']} style={styles.safeArea}>
-      <View style={styles.header}>
+    <View style={styles.container}>
+      <KeyboardGestureArea interpolator="ios" offset={60} style={styles.container}>
+        <KeyboardAwareLegendList
+          alignItemsAtEnd
+          anchoredEndSpace={
+            anchorIndex !== undefined
+              ? {
+                  anchorIndex,
+                  anchorMaxSize: 640,
+                  anchorOffset: insets.top + 82,
+                  onSizeChanged: handleAnchorSizeChanged,
+                }
+              : undefined
+          }
+          contentContainerStyle={[
+            styles.listContent,
+            { paddingTop: insets.top + 82 },
+          ]}
+          contentInsetEndAdjustment={contentInsetEndAdjustment}
+          data={messages}
+          drawDistance={500}
+          estimatedItemSize={100}
+          freeze={freeze}
+          getItemType={(item) => item.role}
+          initialScrollAtEnd
+          keyExtractor={(item) => item.id}
+          keyboardDismissMode="interactive"
+          keyboardOffset={insets.bottom}
+          keyboardShouldPersistTaps="handled"
+          maintainScrollAtEnd
+          maintainVisibleContentPosition
+          recycleItems
+          ref={listRef}
+          renderItem={renderMessage}
+          showsVerticalScrollIndicator={false}
+          style={styles.list}
+        />
+      </KeyboardGestureArea>
+
+      <View style={[styles.header, { paddingTop: insets.top + 9 }]}>
         <View>
           <Text style={styles.eyebrow}>POCKET AGENT</Text>
-          <Text style={styles.title}>助手</Text>
+          <Text style={styles.title}>旅行助手</Text>
         </View>
         <View style={styles.livePill}>
-          <View
-            style={[
-              styles.liveDot,
-              healthQuery.data?.status !== 'ok' && styles.liveDotOffline,
-            ]}
-          />
-          <Text style={styles.liveText}>
-            {healthQuery.isPending
-              ? '正在连接'
-              : healthQuery.data?.status === 'ok'
-                ? 'Hono 已连接'
-                : 'Hono 未连接'}
-          </Text>
+          <View style={styles.liveDot} />
+          <Text style={styles.liveText}>AI SDK 已连接</Text>
         </View>
       </View>
-
-      <LegendList
-        contentContainerStyle={styles.listContent}
-        data={messages}
-        estimatedItemSize={100}
-        keyExtractor={(item) => item.id}
-        keyboardDismissMode="interactive"
-        keyboardShouldPersistTaps="handled"
-        maintainScrollAtEnd={{
-          animated: true,
-          on: {
-            dataChange: true,
-            itemLayout: true,
-            layout: true,
-          },
-        }}
-        renderItem={renderMessage}
-        recycleItems
-        showsVerticalScrollIndicator={false}
+      <ChatComposer
+        ref={composerRef}
+        onBeforeSend={prepareMessageAnchor}
+        onComposerLayout={onComposerLayout}
+        onMessageCommitted={scrollCommittedMessage}
       />
-
-      <ChatComposer />
       <MessageDetailSheet ref={sheetRef} message={selectedMessage} />
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
+  container: {
     flex: 1,
     backgroundColor: '#111217',
   },
+  list: {
+    flex: 1,
+  },
   header: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    left: 0,
+    zIndex: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 18,
-    paddingTop: 9,
     paddingBottom: 13,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: '#2A2B32',
+    backgroundColor: '#111217',
   },
   eyebrow: {
     color: '#777986',
@@ -127,9 +169,6 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: '#61D6A0',
   },
-  liveDotOffline: {
-    backgroundColor: '#D06A72',
-  },
   liveText: {
     color: '#BFC1C9',
     fontSize: 12,
@@ -137,7 +176,6 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingHorizontal: 18,
-    paddingTop: 22,
     paddingBottom: 20,
     gap: 24,
   },

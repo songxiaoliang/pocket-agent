@@ -4,7 +4,7 @@
   "private": true,
   "packageManager": "pnpm@9.15.2",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13"
   },
   "scripts": {
     "dev:mobile": "pnpm --filter @pocket-agent/mobile start",
