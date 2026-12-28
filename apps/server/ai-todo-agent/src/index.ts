@@ -1,9 +1,9 @@
-import { Hono } from 'hono'
+import { app } from './app';
 
-const app = new Hono()
+const server = Bun.serve({
+  port: Number(Bun.env.PORT ?? 3000),
+  hostname: Bun.env.HOST ?? '0.0.0.0',
+  fetch: app.fetch,
+});
 
-app.get('/', (c) => {
-  return c.text('Hello Hono!')
-})
-
-export default app
+console.log(`AI Travel Agent Server: ${server.url}`);
